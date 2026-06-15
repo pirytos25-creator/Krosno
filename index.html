@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KROSNO // Terminal Konsultacji Społecznych — Nocna Sprzedaż Alkoholu</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0a0a0c;
+    --bg2:#121215;
+    --panel:#16161a;
+    --panel2:#1d1d22;
+    --line:#2a2a31;
+    --orange:#ff6a00;
+    --orange-soft:#ff8c33;
+    --orange-dim:#7a3500;
+    --amber:#ffb061;
+    --txt:#f2efe9;
+    --muted:#8d8d97;
+    --green:#3ddc97;
+    --red:#ff4d57;
+    --mono:'SF Mono',ui-monospace,'Cascadia Code','Roboto Mono',Menlo,Consolas,monospace;
+    --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(255,106,0,.10), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(255,106,0,.06), transparent 55%),
+      var(--bg);
+    color:var(--txt);
+    font-family:var(--sans);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .scanline{position:fixed;inset:0;pointer-events:none;z-index:9999;
+    background:repeating-linear-gradient(to bottom,rgba(255,255,255,0) 0,rgba(255,255,255,0) 2px,rgba(0,0,0,.025) 3px,rgba(0,0,0,.025) 4px);
+    mix-blend-mode:overlay;opacity:.5}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 22px 90px}
+
+  /* ---------- TOP BAR ---------- */
+  .topbar{position:sticky;top:0;z-index:50;backdrop-filter:blur(10px);
+    background:linear-gradient(180deg,rgba(10,10,12,.96),rgba(10,10,12,.78));
+    border-bottom:1px solid var(--line)}
+  .topbar-inner{max-width:1180px;margin:0 auto;padding:10px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-weight:700;letter-spacing:1px}
+  .logo .dot{width:11px;height:11px;border-radius:50%;background:var(--orange);box-shadow:0 0 12px var(--orange);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 12px var(--orange)}50%{opacity:.45;box-shadow:0 0 4px var(--orange)}}
+  .logo b{color:var(--orange)}
+  .topnav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  .topnav a{font-family:var(--mono);font-size:12px;color:var(--muted);text-decoration:none;padding:6px 12px;border:1px solid transparent;border-radius:7px;transition:.15s;white-space:nowrap}
+  .topnav a:hover{color:var(--txt);border-color:var(--line);background:var(--panel)}
+  .clock{font-family:var(--mono);font-size:12px;color:var(--orange-soft);padding:6px 10px;border:1px solid var(--orange-dim);border-radius:7px;background:rgba(255,106,0,.06)}
+
+  /* ---------- HERO ---------- */
+  .hero{padding:48px 0 26px;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+  .tag{font-family:var(--mono);font-size:12px;letter-spacing:2px;color:var(--orange);text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;margin-bottom:16px}
+  .tag::before{content:"";width:26px;height:1px;background:var(--orange)}
+  h1{font-size:clamp(30px,5vw,52px);font-weight:800;letter-spacing:-1px;line-height:1.04}
+  h1 .hl{color:var(--orange)}
+  .sub{color:var(--muted);max-width:680px;margin-top:16px;font-size:16px}
+  .meta-row{display:flex;gap:26px;flex-wrap:wrap;margin-top:26px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .meta-row span b{color:var(--txt)}
+
+  /* ---------- KPI ---------- */
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:34px 0}
+  .kpi{background:linear-gradient(160deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:14px;padding:20px;position:relative;overflow:hidden}
+  .kpi::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,rgba(255,106,0,.18),transparent 70%)}
+  .kpi .k-lab{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .kpi .k-val{font-size:34px;font-weight:800;margin-top:8px;letter-spacing:-1px}
+  .kpi .k-val.orange{color:var(--orange)}
+  .kpi .k-sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .barmini{height:6px;border-radius:4px;background:var(--panel2);margin-top:12px;overflow:hidden;display:flex}
+  .barmini i{display:block;height:100%}
+
+  /* ---------- SECTION ---------- */
+  section{padding:54px 0 8px;scroll-margin-top:70px}
+  .s-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px;flex-wrap:wrap}
+  .s-idx{font-family:var(--mono);color:var(--orange);font-size:13px;border:1px solid var(--orange-dim);border-radius:6px;padding:3px 9px;background:rgba(255,106,0,.06)}
+  h2{font-size:26px;font-weight:800;letter-spacing:-.5px}
+  .s-desc{color:var(--muted);max-width:760px;margin:10px 0 26px;font-size:15px}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .grid-2.lean{grid-template-columns:1.15fr .85fr}
+  @media(max-width:840px){.grid-2,.grid-2.lean{grid-template-columns:1fr}}
+  .panel h3{font-size:14px;font-family:var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--amber);margin-bottom:4px}
+  .panel .pnote{font-size:12.5px;color:var(--muted);margin-bottom:16px}
+
+  /* ---------- DISTRICT MODULE ---------- */
+  .dist-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+  .dist-toolbar .lbl{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-right:4px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--bg2)}
+  .seg button{font-family:var(--mono);font-size:12px;color:var(--muted);background:none;border:none;padding:8px 14px;cursor:pointer;transition:.15s}
+  .seg button.active{background:var(--orange);color:#1a0e00;font-weight:700}
+  .seg button:not(.active):hover{color:var(--txt)}
+
+  .dist-list{display:flex;flex-direction:column;gap:9px}
+  .dcard{display:grid;grid-template-columns:200px 1fr auto;gap:16px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:13px 16px;cursor:pointer;transition:.18s}
+  .dcard:hover{border-color:var(--orange-dim);transform:translateX(3px)}
+  .dcard.sel{border-color:var(--orange);box-shadow:0 0 0 1px var(--orange) inset}
+  @media(max-width:680px){.dcard{grid-template-columns:1fr;gap:8px}}
+  .dname{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+  .dname small{font-family:var(--mono);font-size:10.5px;color:var(--muted);font-weight:400}
+  .dbar{height:26px;border-radius:7px;overflow:hidden;display:flex;font-family:var(--mono);font-size:11px;font-weight:700;min-width:160px}
+  .dbar .za{background:linear-gradient(90deg,var(--orange),var(--orange-soft));color:#1a0e00;display:flex;align-items:center;padding-left:9px}
+  .dbar .pr{background:var(--panel2);color:var(--muted);display:flex;align-items:center;justify-content:flex-end;padding-right:9px}
+  .dmeta{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right;white-space:nowrap}
+  .dmeta .pill{display:inline-block;padding:2px 7px;border-radius:5px;border:1px solid var(--line);margin-left:4px}
+  .pill.za{color:var(--orange);border-color:var(--orange-dim)}
+  .pill.pr{color:var(--muted)}
+
+  .badge{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:20px;letter-spacing:.5px;text-transform:uppercase}
+  .badge.hot{background:rgba(255,77,87,.14);color:var(--red);border:1px solid rgba(255,77,87,.35)}
+  .badge.warm{background:rgba(255,176,97,.13);color:var(--amber);border:1px solid rgba(255,176,97,.3)}
+  .badge.cool{background:rgba(61,220,151,.12);color:var(--green);border:1px solid rgba(61,220,151,.3)}
+
+  /* detail readout */
+  .readout{margin-top:18px;background:linear-gradient(160deg,var(--panel2),var(--bg2));border:1px solid var(--orange-dim);border-radius:14px;padding:20px;min-height:120px}
+  .readout .rt{font-family:var(--mono);font-size:11px;color:var(--orange);letter-spacing:1px;text-transform:uppercase}
+  .readout h4{font-size:21px;margin:6px 0 14px}
+  .ro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px}
+  .ro-cell .ro-lab{font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .ro-cell .ro-num{font-size:23px;font-weight:800;margin-top:3px}
+  .ro-cell .ro-num.za{color:var(--orange)}
+  .ro-note{margin-top:14px;font-size:13px;color:var(--amber);border-top:1px dashed var(--line);padding-top:12px}
+
+  /* ---------- ENTREPRENEURS ---------- */
+  .ent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+  .ent{background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:17px;position:relative;overflow:hidden}
+  .ent .ehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .ent .eid{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .ent .estance{font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px}
+  .estance.za{background:rgba(255,106,0,.16);color:var(--orange)}
+  .estance.pr{background:rgba(255,77,87,.13);color:var(--red)}
+  .ent .ehours{font-size:13px;color:var(--txt);font-family:var(--mono)}
+  .ent .ehours span{color:var(--muted);font-size:11px;display:block;margin-bottom:2px}
+  .impact{margin-top:14px}
+  .impact .ilab{font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between}
+  .dots{display:flex;gap:5px;margin-top:6px}
+  .dots i{width:100%;height:9px;border-radius:3px;background:var(--panel2)}
+  .dots i.on{background:linear-gradient(90deg,var(--orange),var(--orange-soft))}
+  .quote{margin-top:34px;border-left:3px solid var(--orange);padding:6px 0 6px 18px;color:var(--amber);font-style:italic;font-size:14.5px}
+  .quote cite{display:block;margin-top:8px;font-style:normal;font-size:12px;color:var(--muted);font-family:var(--mono)}
+
+  /* ---------- charts ---------- */
+  .chart-box{position:relative;height:300px}
+  .chart-box.tall{height:340px}
+  .legend-inline{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;font-family:var(--mono);color:var(--muted);margin-top:14px}
+  .legend-inline span{display:flex;align-items:center;gap:7px}
+  .legend-inline i{width:13px;height:13px;border-radius:3px;display:inline-block}
+
+  .insight{display:flex;gap:12px;background:rgba(255,106,0,.05);border:1px solid var(--orange-dim);border-radius:12px;padding:15px 17px;margin-top:18px}
+  .insight .ic{font-size:18px;line-height:1}
+  .insight p{font-size:13.5px;color:var(--amber)}
+  .insight b{color:var(--orange)}
+
+  table.dt{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+  table.dt th,table.dt td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+  table.dt th{font-family:var(--mono);font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);font-weight:600}
+  table.dt td.num{font-family:var(--mono);text-align:right}
+  table.dt tr:hover td{background:var(--bg2)}
+  .miniprog{height:7px;border-radius:4px;background:var(--panel2);overflow:hidden;width:90px;display:inline-block;vertical-align:middle}
+  .miniprog i{display:block;height:100%;background:linear-gradient(90deg,var(--orange),var(--orange-soft))}
+
+  footer{margin-top:70px;border-top:1px solid var(--line);padding-top:26px;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+  footer b{color:var(--orange-soft)}
+  .blink{animation:bl 1.2s steps(2) infinite}@keyframes bl{50%{opacity:0}}
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="logo"><span class="dot"></span>KROSNO<b>::</b>BIS<span style="color:var(--muted);font-weight:400">/konsultacje</span></div>
+    <nav class="topnav">
+      <a href="#dzielnice">01 · DZIELNICE</a>
+      <a href="#przedsiebiorcy">02 · PRZEDSIĘBIORCY</a>
+      <a href="#wiek">03 · GRUPY WIEKOWE</a>
+      <a href="#dane">04 · DANE INSTYTUCJI</a>
+    </nav>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="tag">System konsultacji społecznych · status: zakończone</div>
+    <h1>Nocna sprzedaż alkoholu<br><span class="hl">w Krośnie</span> — odczyt opinii</h1>
+    <p class="sub">Terminal prezentuje wyniki badania opinii mieszkańców, przedsiębiorców i danych instytucji publicznych w sprawie ewentualnego zakazu sprzedaży alkoholu „na wynos" w godzinach 22:00–6:00. Dane: Biuro Innowacji Społecznych UM Krosna.</p>
+    <div class="meta-row">
+      <span>OKRES BADANIA: <b>XI.2025 – III.2026</b></span>
+      <span>PROTOKÓŁ: <b>ankieta + opinie rad + dane instytucji</b></span>
+      <span>WERSJA RAPORTU: <b>kwiecień 2026</b></span>
+    </div>
+  </header>
+
+  <!-- KPI -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="k-lab">Ankietowani mieszkańcy</div>
+      <div class="k-val">1 894</div>
+      <div class="k-sub">frekwencja 5,1% · głosy ważne</div>
+    </div>
+    <div class="kpi">
+      <div class="k-lab">Za zakazem</div>
+      <div class="k-val orange">55%</div>
+      <div class="k-sub">przeciw: 45%</div>
+      <div class="barmini"><i style="width:55%;background:var(--orange)"></i><i style="width:45%;background:var(--panel2)"></i></div>
+    </div>
+    <div class="kpi">
+      <div class="k-lab">Rady dzielnic / osiedli</div>
+      <div class="k-val">5 : 7</div>
+      <div class="k-sub">za : przeciw (na 12 jednostek)</div>
+    </div>
+    <div class="kpi">
+      <div class="k-lab">Punkty sprzedaży nocnej</div>
+      <div class="k-val">41</div>
+      <div class="k-sub">35 sklepów · 6 stacji paliw 24h</div>
+    </div>
+  </div>
+
+  <!-- ============ 01 DZIELNICE ============ -->
+  <section id="dzielnice">
+    <div class="s-head"><span class="s-idx">01</span><h2>Głosowanie mieszkańców wg dzielnic</h2></div>
+    <p class="s-desc">Jak głosowali mieszkańcy w podziale na 12 dzielnic i osiedli — oraz w których z nich problem zakłócania spokoju jest najsilniejszy. Kliknij dzielnicę, aby rozwinąć pełny odczyt. Przełącznik zmienia sortowanie listy.</p>
+
+    <div class="panel">
+      <div class="dist-toolbar">
+        <span class="lbl">Sortuj wg</span>
+        <div class="seg" id="sortSeg">
+          <button data-sort="za" class="active">poparcia zakazu</button>
+          <button data-sort="noise">zakłócania spokoju</button>
+          <button data-sort="freq">frekwencji</button>
+        </div>
+      </div>
+      <div class="dist-list" id="distList"></div>
+
+      <div class="readout" id="readout">
+        <div class="rt">▸ Wybierz dzielnicę z listy, aby zobaczyć szczegóły</div>
+        <h4>Odczyt jednostki</h4>
+        <p style="color:var(--muted);font-size:13.5px">Lista pokazuje pasek za/przeciw, liczbę punktów sprzedaży czynnych po 22:00, stanowisko Rady oraz znacznik natężenia problemu zakłócania ciszy nocnej (odsetek odpowiedzi „tak, często").</p>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:18px">
+      <div class="panel">
+        <h3>Zakłócanie spokoju — natężenie</h3>
+        <p class="pnote">Odsetek mieszkańców, którzy „często" doświadczają zakłócania porządku i ciszy nocnej przez osoby pod wpływem alkoholu (Pyt. 4).</p>
+        <div class="chart-box tall"><canvas id="noiseChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Korelacja: punkty sprzedaży ↔ poparcie</h3>
+        <p class="pnote">Każdy punkt to jedna dzielnica. Oś X — liczba sklepów/stacji czynnych po 22:00, oś Y — poparcie dla zakazu.</p>
+        <div class="chart-box tall"><canvas id="scatterChart"></canvas></div>
+        <div class="insight"><span class="ic">◆</span><p><b>Brak prostej zależności.</b> Najwyższe poparcie (70,6%) padło na os. Grota Roweckiego — z 6 punktami sprzedaży i Radą przeciwną zakazowi. Markiewicza, jedyne osiedle z przewagą przeciwników, też ma 6 punktów.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02 PRZEDSIĘBIORCY ============ -->
+  <section id="przedsiebiorcy">
+    <div class="s-head"><span class="s-idx">02</span><h2>Stanowisko przedsiębiorców alkoholowych</h2></div>
+    <p class="s-desc">Ankietę wysłano do 41 punktów sprzedaży. Odpowiedziało 6, z czego 5 ankiet uznano za ważne. Żadna z sieci dyskontów (Biedronka, Lidl, Żabka, Kaufland) nie zabrała głosu.</p>
+
+    <div class="grid-2 lean">
+      <div class="panel">
+        <h3>Pięciu respondentów — kto i jak głosował</h3>
+        <p class="pnote">Stanowisko wobec zakazu oraz deklarowany wpływ na dochód w skali 1–5 (5 = znaczny spadek).</p>
+        <div class="ent-grid" id="entGrid"></div>
+      </div>
+      <div class="panel">
+        <h3>Bilans głosów + skutki</h3>
+        <p class="pnote">Rozkład stanowisk i deklarowane konsekwencje gospodarcze.</p>
+        <div class="chart-box"><canvas id="entChart"></canvas></div>
+        <div class="legend-inline">
+          <span><i style="background:var(--orange)"></i>Za zakazem — 1</span>
+          <span><i style="background:var(--panel2)"></i>Przeciw zakazowi — 4</span>
+        </div>
+        <div class="insight"><span class="ic">⚠</span><p>Przedsiębiorcy zadeklarowali łącznie <b>4 etaty</b> przewidziane do likwidacji w 3 punktach. Główne obawy: spadek obrotów, przeniesienie popytu do sąsiednich gmin i rozwój szarej strefy.</p></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h3>Głos z branży</h3>
+      <div class="quote">„Jako właściciel sklepu monopolowego uważam, że zakaz (...) negatywnie wpływa na obroty legalnie działających sklepów i przenosi popyt do innych miejscowości. Lepszym rozwiązaniem byłoby zwiększenie kontroli i egzekwowanie prawa, a nie wprowadzanie całkowitego zakazu dla wszystkich przedsiębiorców."
+      <cite>— Przedsiębiorca, opinia „przeciw"</cite></div>
+      <div class="quote">„Stacja nie ma problemu i nie ma zdarzeń związanych z osobami nietrzeźwymi i agresywnymi pod wpływem spożycia alkoholu."
+      <cite>— Stacja paliw, opinia „przeciw"</cite></div>
+    </div>
+  </section>
+
+  <!-- ============ 03 GRUPY WIEKOWE ============ -->
+  <section id="wiek">
+    <div class="s-head"><span class="s-idx">03</span><h2>Podział głosów wg grup wiekowych</h2></div>
+    <p class="s-desc">Im starsza grupa, tym wyższe poparcie dla zakazu. Najmłodsi dorośli (18–25 lat) byli najbardziej przeciwni, najstarsi (65+) — niemal jednomyślnie za. Średnia wieku zwolennika: 44 lata, przeciwnika: 35 lat.</p>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Za vs. przeciw w grupach wiekowych</h3>
+        <p class="pnote">Procentowy rozkład stanowisk w każdej grupie (Tab. 25).</p>
+        <div class="chart-box tall"><canvas id="ageChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Kto wypełniał ankietę</h3>
+        <p class="pnote">Liczebność grup wiekowych wśród ankietowanych (Tab. 21). Grupa 36–50 lat była najliczniejsza i przeważyła wynik.</p>
+        <div class="chart-box tall"><canvas id="agePop"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2 lean" style="margin-top:18px">
+      <div class="panel">
+        <h3>Tabela szczegółowa — wiek</h3>
+        <table class="dt" id="ageTable"></table>
+      </div>
+      <div class="panel">
+        <h3>Podział wg płci</h3>
+        <p class="pnote">58% mężczyzn i 42% kobiet. Kobiety zdecydowanie za (74%), wśród mężczyzn dominował sprzeciw (59%).</p>
+        <div class="chart-box"><canvas id="sexChart"></canvas></div>
+        <div class="legend-inline">
+          <span><i style="background:var(--orange)"></i>Za zakazem</span>
+          <span><i style="background:var(--panel2)"></i>Przeciw</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04 DANE INSTYTUCJI ============ -->
+  <section id="dane">
+    <div class="s-head"><span class="s-idx">04</span><h2>Tło: dane instytucji publicznych</h2></div>
+    <p class="s-desc">Kontekst dla opinii — co mówią twarde dane Policji i służb. Według raportu dane te „jednoznacznie nie wskazują na występowanie problemów związanych z nocną sprzedażą alkoholu".</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="k-lab">Zakłócanie porządku w nocy (2024)</div><div class="k-val orange">59,5%</div><div class="k-sub">354 z 595 zdarzeń — godz. 22–6</div></div>
+      <div class="kpi"><div class="k-lab">Spożycie w miejscu zabronionym, noc</div><div class="k-val">~17%</div><div class="k-sub">62 z 369 zdarzeń (2024)</div></div>
+      <div class="kpi"><div class="k-lab">Zatrzymani do wytrzeźwienia (2024)</div><div class="k-val">256</div><div class="k-sub">trend malejący · głównie interwencje domowe</div></div>
+      <div class="kpi"><div class="k-lab">Interwencje pogotowia (upojenie, noc)</div><div class="k-val">~4/rok</div><div class="k-sub">ok. 15% tego typu zdarzeń</div></div>
+    </div>
+    <div class="insight"><span class="ic">◆</span><p><b>Punkt zapalny wskazany przez Policję:</b> Dworzec PKS i teren przyległy — ale zdarzenia tam występują głównie w dzień i wczesnym wieczorem, nie w godzinach planowanego zakazu.</p></div>
+  </section>
+
+  <footer>
+    <div>KROSNO::BIS — Terminal konsultacji społecznych // dane: „Alkohol — z ograniczeniem, czy bez? Raport z badania dot. nocnej sprzedaży alkoholu w Krośnie", Biuro Innowacji Społecznych UM Krosna, kwiecień 2026.</div>
+    <div style="margin-top:10px">Wizualizacja zestawia dane źródłowe z raportu. <b>Sesja zakończona</b> <span class="blink">_</span></div>
+  </footer>
+</div>
+
+<script>
+/* ====== DATA ====== */
+const districts = [
+  {name:"Os. Grota Roweckiego", za:48, pr:20, zaP:70.6, prP:29.4, pts:6, rada:"przeciw", freq:3.6, noiseOften:41, noiseNo:24},
+  {name:"Dz. Zawodzie",        za:102, pr:65, zaP:61.1, prP:38.9, pts:1, rada:"przeciw", freq:8.8, noiseOften:20, noiseNo:23},
+  {name:"Dz. Białobrzegi",     za:65, pr:43, zaP:60.2, prP:39.8, pts:0, rada:"za",      freq:5.7, noiseOften:29, noiseNo:36},
+  {name:"Os. Tysiąclecia",     za:124, pr:86, zaP:59.0, prP:41.0, pts:5, rada:"przeciw", freq:6.0, noiseOften:45, noiseNo:22},
+  {name:"Os. Południe",        za:44, pr:32, zaP:57.9, prP:42.1, pts:1, rada:"za",      freq:3.6, noiseOften:24, noiseNo:29},
+  {name:"Dz. Śródmieście",     za:122, pr:101, zaP:54.7, prP:45.3, pts:6, rada:"przeciw", freq:9.9, noiseOften:37, noiseNo:33},
+  {name:"Dz. Krościenko Niżne",za:48, pr:40, zaP:54.5, prP:45.5, pts:0, rada:"za",      freq:4.0, noiseOften:17, noiseNo:33},
+  {name:"Dz. Suchodół",        za:43, pr:36, zaP:54.4, prP:45.6, pts:1, rada:"przeciw", freq:2.6, noiseOften:19, noiseNo:25},
+  {name:"Dz. Turaszówka",      za:64, pr:54, zaP:54.2, prP:45.8, pts:2, rada:"przeciw", freq:3.6, noiseOften:22, noiseNo:32},
+  {name:"Os. Traugutta",       za:115, pr:102, zaP:53.0, prP:47.0, pts:6, rada:"za",      freq:3.5, noiseOften:24, noiseNo:28},
+  {name:"Dz. Polanka",         za:101, pr:92, zaP:52.3, prP:47.7, pts:7, rada:"za",      freq:4.5, noiseOften:34, noiseNo:33},
+  {name:"Os. Markiewicza",     za:172, pr:185, zaP:48.2, prP:51.8, pts:6, rada:"przeciw", freq:4.8, noiseOften:24, noiseNo:38},
+];
+const ages = [
+  {g:"Poniżej 18 lat", za:12,  pr:13,  zaP:48.0, prP:52.0, n:25,  share:1.3},
+  {g:"18 – 25 lat",    za:112, pr:204, zaP:35.4, prP:64.6, n:316, share:16.6},
+  {g:"26 – 35 lat",    za:242, pr:244, zaP:49.8, prP:50.2, n:486, share:25.6},
+  {g:"36 – 50 lat",    za:379, pr:297, zaP:56.1, prP:43.9, n:676, share:35.6},
+  {g:"51 – 65 lat",    za:171, pr:78,  zaP:68.7, prP:31.3, n:249, share:13.1},
+  {g:"Powyżej 65 lat", za:127, pr:20,  zaP:86.4, prP:13.6, n:147, share:7.7},
+];
+const ents = [
+  {id:"Przedsiębiorca 1", stance:"za", hours:"6:00 – 22:00", impact:1},
+  {id:"Przedsiębiorca 2", stance:"pr", hours:"6:00 – 23:00", impact:5},
+  {id:"Przedsiębiorca 3", stance:"pr", hours:"8:00 – 24:00", impact:5},
+  {id:"Przedsiębiorca 4", stance:"pr", hours:"17:00 – 2:00", impact:3},
+  {id:"Przedsiębiorca 5", stance:"pr", hours:"24h (stacja)", impact:5},
+];
+
+/* ====== COLORS ====== */
+const C={orange:'#ff6a00',orangeSoft:'#ff8c33',panel2:'#1d1d22',muted:'#8d8d97',red:'#ff4d57',amber:'#ffb061',line:'#2a2a31',txt:'#f2efe9'};
+Chart.defaults.color=C.muted;
+Chart.defaults.font.family="'SF Mono',ui-monospace,monospace";
+Chart.defaults.font.size=11;
+
+/* ====== CLOCK ====== */
+function tick(){const d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('pl-PL');}
+setInterval(tick,1000);tick();
+
+/* ====== NOISE LEVEL HELPER ====== */
+function noiseBadge(p){
+  if(p>=38) return '<span class="badge hot">spokój ⚠ wysoki '+p+'%</span>';
+  if(p>=30) return '<span class="badge warm">spokój ◐ średni '+p+'%</span>';
+  return '<span class="badge cool">spokój ✓ niski '+p+'%</span>';
+}
+
+/* ====== DISTRICT LIST ====== */
+let selIdx=null, curSort='za';
+const distList=document.getElementById('distList');
+function renderList(){
+  let arr=[...districts.keys()];
+  if(curSort==='za') arr.sort((a,b)=>districts[b].zaP-districts[a].zaP);
+  if(curSort==='noise') arr.sort((a,b)=>districts[b].noiseOften-districts[a].noiseOften);
+  if(curSort==='freq') arr.sort((a,b)=>districts[b].freq-districts[a].freq);
+  distList.innerHTML='';
+  arr.forEach(i=>{
+    const d=districts[i];
+    const el=document.createElement('div');
+    el.className='dcard'+(selIdx===i?' sel':'');
+    el.innerHTML=`
+      <div class="dname">${d.name}<br><small>punkty 22–6: ${d.pts} · Rada: ${d.rada}</small></div>
+      <div class="dbar">
+        <div class="za" style="width:${d.zaP}%">${d.zaP}%</div>
+        <div class="pr" style="width:${d.prP}%">${d.prP}%</div>
+      </div>
+      <div class="dmeta">frek. ${d.freq.toString().replace('.',',')}%<br>${noiseBadge(d.noiseOften)}</div>`;
+    el.onclick=()=>{selIdx=i;renderList();renderReadout(i);};
+    distList.appendChild(el);
+  });
+}
+function renderReadout(i){
+  const d=districts[i];
+  const winner=d.zaP>=50?'ZA zakazem':'PRZECIW zakazowi';
+  let note;
+  if(d.noiseOften>=38) note=`Najsilniejszy problem zakłócania spokoju: aż ${d.noiseOften}% mieszkańców doświadcza go „często".`;
+  else if(d.noiseOften>=30) note=`Średnie natężenie zakłócania spokoju (${d.noiseOften}% „często").`;
+  else note=`Niski poziom zakłócania spokoju (${d.noiseOften}% „często", ${d.noiseNo}% wcale).`;
+  document.getElementById('readout').innerHTML=`
+    <div class="rt">▸ Odczyt jednostki · sortowanie wg ${({za:'poparcia',noise:'zakłócania spokoju',freq:'frekwencji'})[curSort]}</div>
+    <h4>${d.name} <span style="font-size:13px;color:var(--orange);font-family:var(--mono)">→ przewaga: ${winner}</span></h4>
+    <div class="ro-grid">
+      <div class="ro-cell"><div class="ro-lab">Za zakazem</div><div class="ro-num za">${d.za} <span style="font-size:13px;color:var(--muted)">/ ${d.zaP}%</span></div></div>
+      <div class="ro-cell"><div class="ro-lab">Przeciw</div><div class="ro-num">${d.pr} <span style="font-size:13px;color:var(--muted)">/ ${d.prP}%</span></div></div>
+      <div class="ro-cell"><div class="ro-lab">Punkty sprzedaży 22–6</div><div class="ro-num">${d.pts}</div></div>
+      <div class="ro-cell"><div class="ro-lab">Opinia Rady</div><div class="ro-num" style="font-size:18px;text-transform:uppercase;color:${d.rada==='za'?'var(--orange)':'var(--muted)'}">${d.rada}</div></div>
+      <div class="ro-cell"><div class="ro-lab">Zakłóca spokój „często"</div><div class="ro-num">${d.noiseOften}%</div></div>
+      <div class="ro-cell"><div class="ro-lab">Frekwencja</div><div class="ro-num">${d.freq.toString().replace('.',',')}%</div></div>
+    </div>
+    <div class="ro-note">◆ ${note}</div>`;
+}
+document.querySelectorAll('#sortSeg button').forEach(b=>{
+  b.onclick=()=>{document.querySelectorAll('#sortSeg button').forEach(x=>x.classList.remove('active'));b.classList.add('active');curSort=b.dataset.sort;renderList();};
+});
+renderList();
+
+/* ====== NOISE CHART ====== */
+const nOrder=[...districts].sort((a,b)=>b.noiseOften-a.noiseOften);
+new Chart(document.getElementById('noiseChart'),{
+  type:'bar',
+  data:{labels:nOrder.map(d=>d.name.replace(/^(Dz\.|Os\.)\s/,'')),
+    datasets:[{label:'„Tak, często" (%)',data:nOrder.map(d=>d.noiseOften),
+      backgroundColor:nOrder.map(d=>d.noiseOften>=38?C.red:d.noiseOften>=30?C.amber:C.orange),borderRadius:5}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'Często doświadcza: '+c.parsed.x+'%'}}},
+    scales:{x:{grid:{color:C.line},ticks:{callback:v=>v+'%'},max:50},y:{grid:{display:false}}}}
+});
+
+/* ====== SCATTER ====== */
+new Chart(document.getElementById('scatterChart'),{
+  type:'scatter',
+  data:{datasets:[{label:'Dzielnice',
+    data:districts.map(d=>({x:d.pts,y:d.zaP,r:6+d.freq,name:d.name})),
+    backgroundColor:districts.map(d=>d.zaP>=50?'rgba(255,106,0,.7)':'rgba(255,77,87,.7)'),
+    borderColor:C.orangeSoft,borderWidth:1}]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.name+': '+c.raw.y+'% za, '+c.raw.x+' punktów'}}},
+    scales:{x:{title:{display:true,text:'Punkty sprzedaży czynne po 22:00',color:C.muted},grid:{color:C.line},min:-0.5,max:7.5,ticks:{stepSize:1}},
+      y:{title:{display:true,text:'Poparcie zakazu (%)',color:C.muted},grid:{color:C.line},min:40,max:75,ticks:{callback:v=>v+'%'}}}}
+});
+
+/* ====== ENTREPRENEURS ====== */
+const entGrid=document.getElementById('entGrid');
+ents.forEach(e=>{
+  const dots=[1,2,3,4,5].map(n=>`<i class="${n<=e.impact?'on':''}"></i>`).join('');
+  const el=document.createElement('div');el.className='ent';
+  el.innerHTML=`
+    <div class="ehead"><span class="eid">${e.id}</span>
+      <span class="estance ${e.stance}">${e.stance==='za'?'ZA':'PRZECIW'}</span></div>
+    <div class="ehours"><span>Godziny otwarcia</span>${e.hours}</div>
+    <div class="impact"><div class="ilab"><span>Spadek dochodu</span><span>${e.impact}/5</span></div>
+      <div class="dots">${dots}</div></div>`;
+  entGrid.appendChild(el);
+});
+new Chart(document.getElementById('entChart'),{
+  type:'doughnut',
+  data:{labels:['Za zakazem','Przeciw zakazowi'],datasets:[{data:[1,4],backgroundColor:[C.orange,C.panel2],borderColor:'#0a0a0c',borderWidth:3}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+': '+c.parsed+' z 5'}}}}
+});
+
+/* ====== AGE CHART ====== */
+new Chart(document.getElementById('ageChart'),{
+  type:'bar',
+  data:{labels:ages.map(a=>a.g),
+    datasets:[
+      {label:'Za zakazem',data:ages.map(a=>a.zaP),backgroundColor:C.orange,borderRadius:4,stack:'s'},
+      {label:'Przeciw',data:ages.map(a=>a.prP),backgroundColor:C.panel2,borderRadius:4,stack:'s'}]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:13,padding:16}},
+      tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+'%'}}},
+    scales:{x:{grid:{display:false}},y:{stacked:true,grid:{color:C.line},max:100,ticks:{callback:v=>v+'%'}},
+      x2:{display:false}}}
+});
+
+/* ====== AGE POPULATION ====== */
+new Chart(document.getElementById('agePop'),{
+  type:'bar',
+  data:{labels:ages.map(a=>a.g),
+    datasets:[{label:'Liczba ankietowanych',data:ages.map(a=>a.n),
+      backgroundColor:ages.map(a=>a.g.includes('36')?C.orange:C.orangeSoft),borderRadius:5}]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+' osób ('+ages[c.dataIndex].share+'%)'}}},
+    scales:{x:{grid:{display:false}},y:{grid:{color:C.line}}}}
+});
+
+/* ====== AGE TABLE ====== */
+const at=document.getElementById('ageTable');
+at.innerHTML='<thead><tr><th>Grupa wiekowa</th><th>Za</th><th>Przeciw</th><th>Poparcie</th></tr></thead><tbody>'+
+  ages.map(a=>`<tr><td>${a.g}</td><td class="num">${a.za}</td><td class="num">${a.pr}</td>
+    <td class="num">${a.zaP}%&nbsp;<span class="miniprog"><i style="width:${a.zaP}%"></i></span></td></tr>`).join('')+'</tbody>';
+
+/* ====== SEX CHART ====== */
+new Chart(document.getElementById('sexChart'),{
+  type:'bar',
+  data:{labels:['Kobiety (42%)','Mężczyźni (58%)'],
+    datasets:[
+      {label:'Za zakazem',data:[74,41],backgroundColor:C.orange,borderRadius:4,stack:'s'},
+      {label:'Przeciw',data:[26,59],backgroundColor:C.panel2,borderRadius:4,stack:'s'}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.x+'%'}}},
+    scales:{x:{stacked:true,grid:{color:C.line},max:100,ticks:{callback:v=>v+'%'}},y:{stacked:true,grid:{display:false}}}}
+});
+</script>
+</body>
+</html>
