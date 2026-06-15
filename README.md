@@ -1,0 +1,2 @@
+# Krosno
+stronka
